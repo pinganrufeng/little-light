@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">小明</string></resources>
+<resources><string name="app_name">小明</string><string name="widget_desc">今天的任务 · Today\'s tasks</string></resources>

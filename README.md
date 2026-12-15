@@ -58,6 +58,7 @@ Not supported: iPhone, and Huawei phones on HarmonyOS NEXT.
 
 | Version | Date | Highlights |
 |---|---|---|
+| [1.1](../../releases/tag/v1.1) | 2026-12-15 | Backup, repeating tasks, score chart, widget |
 | [1.0](../../releases/tag/v1.0) | 2026-12-15 | First Android app with real alarms |
 
 The full story of each version is in [CHANGELOG.md](CHANGELOG.md).

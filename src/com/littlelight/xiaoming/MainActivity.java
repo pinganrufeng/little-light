@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.ByteArrayOutputStream;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
@@ -34,10 +37,49 @@ public class MainActivity extends Activity {
     private WebView web;
     private MediaPlayer preview;
     private final Handler h = new Handler(Looper.getMainLooper());
+    private volatile String pendingGo = "";
+    private String pendingExport;
+    private static final int REQ_EXPORT = 21, REQ_IMPORT = 22;
+
+    private static String cleanGo(Intent i) {
+        String g = i == null ? null : i.getStringExtra("go");
+        return ("today".equals(g) || "review".equals(g)) ? g : "";
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        String g = cleanGo(i);
+        if (!g.isEmpty()) js("window.llGo&&llGo('" + g + "')");
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (res != RESULT_OK || data == null || data.getData() == null) { pendingExport = null; return; }
+        Uri u = data.getData();
+        if (req == REQ_EXPORT && pendingExport != null) {
+            try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+                o.write(pendingExport.getBytes(StandardCharsets.UTF_8));
+                js("window.llToast&&llToast('exported')");
+            } catch (Exception e) { js("window.llToast&&llToast('badFile')"); }
+            pendingExport = null;
+        } else if (req == REQ_IMPORT) {
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 20_000_000) break; }
+                js("window.llImport&&llImport(" + JSONObject.quote(new String(bo.toByteArray(), StandardCharsets.UTF_8)) + ")");
+            } catch (Exception e) { js("window.llToast&&llToast('badFile')"); }
+        }
+    }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        pendingGo = cleanGo(getIntent());
         web = new WebView(this);
         web.setBackgroundColor(0xFF22094F);
         WebSettings s = web.getSettings();
@@ -241,6 +283,34 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void test(String title) { Alarms.snooze(MainActivity.this, title, 1); }
+
+        @JavascriptInterface
+        public String pendingGo() { String g = pendingGo; pendingGo = ""; return g; }
+
+        @JavascriptInterface
+        public void widget(String json) {
+            Alarms.prefs(MainActivity.this).edit().putString("widget", json).apply();
+            WidgetProvider.update(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void exportData(String json) {
+            h.post(() -> {
+                pendingExport = json;
+                String d = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json").putExtra(Intent.EXTRA_TITLE, "xiaoming-backup-" + d + ".json");
+                try { startActivityForResult(i, REQ_EXPORT); } catch (Exception e) { pendingExport = null; }
+            });
+        }
+
+        @JavascriptInterface
+        public void importData() {
+            h.post(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try { startActivityForResult(i, REQ_IMPORT); } catch (Exception ignored) { }
+            });
+        }
 
         @JavascriptInterface
         public void bar(String mode) { h.post(() -> setBars("app".equals(mode))); }

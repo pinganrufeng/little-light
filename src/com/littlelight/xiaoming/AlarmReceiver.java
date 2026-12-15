@@ -11,7 +11,9 @@ public class AlarmReceiver extends BroadcastReceiver {
         String id = i.getStringExtra("id");
         String title = i.getStringExtra("title");
         if ("snooze".equals(id)) Alarms.prefs(c).edit().remove("snT").commit();
-        Intent s = new Intent(c, RingService.class).setAction(RingService.RING).putExtra("title", title);
+        if (Alarms.skippedToday(c, id)) { Alarms.scheduleAll(c); return; }
+        Intent s = new Intent(c, RingService.class).setAction(RingService.RING)
+                .putExtra("title", title).putExtra("open", i.getStringExtra("open"));
         try {
             c.startForegroundService(s);
         } catch (Exception e) {

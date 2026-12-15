@@ -299,6 +299,26 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 0}
 .step.done .ok{background:var(--ok);color:#fff}
 .step .btn{min-height:40px;padding:0 16px;font-size:14px}
 .gear svg{width:20px;height:20px}
+.rpc{display:inline-flex;align-items:center;gap:3px;margin:0 0 8px 56px;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--v);font-weight:600}
+.rpc svg{width:13px;height:13px}
+.hist{margin:0 0 20px;padding:18px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+.hh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.hh b{flex:1;font-size:17px}
+.hh .chip{padding:5px 12px;font-size:13px}
+.hstat{display:flex;gap:18px;margin-bottom:14px}
+.hstat div{display:grid}
+.hstat strong{font-size:24px;line-height:1.1}
+.hstat span{font-size:12px;color:var(--mute)}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;align-items:end;height:120px}
+.bc{display:grid;grid-template-rows:1fr auto;height:100%;gap:4px;text-align:center}
+.bc div{display:flex;align-items:flex-end;height:100%}
+.bc i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#a78bfa,var(--v));min-height:4px;animation:grow .6s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom}
+.bc i.hi{background:linear-gradient(180deg,var(--glow),#f59e0b)}
+.bc i.na{background:var(--soft)}
+.bc small{font-size:10px;color:var(--mute);line-height:1}
+@keyframes grow{from{transform:scaleY(0)}}
+.bk{display:flex;gap:8px;flex-wrap:wrap}
+.bk .btn{flex:1;min-width:140px}
 </style>
 
 <script>
@@ -329,7 +349,9 @@ up:'Move up',down:'Move down',more:'Options',remove:'Remove',done:'Done',back:'B
 alarm:'Alarm',once:'Once',daily:'Every day',pick:'Pick days',settings:'Settings',rem:'Daily reminders',sound:'Alarm sound',lang:'Language',mR:'Morning plan',eR:'Evening review',
 snd:{chime:'Little Light Chime',glow:'Morning Glow',pulse:'Gentle Pulse'},setup:'Alarm setup',setupT:'Make sure alarms ring',allow:'Allow',
 st:{notif:['Allow notifications','So alarms can show'],exact:['Alarms & reminders','Ring exactly on time'],fsi:['Full-screen alerts','Show the alarm on the lock screen'],battery:['No battery restriction','Keep 小明 alive in the background'],autostart:['Allow auto-launch','App info → Battery: turn on auto-launch and background activity']},
-test:'Test alarm',testing:'Lock your phone. It rings in 1 minute.',finishSetup:'Done',testTitle:'Test alarm'},
+test:'Test alarm',testing:'Lock your phone. It rings in 1 minute.',finishSetup:'Done',testTitle:'Test alarm',
+repeat:'Repeat',never:"Don't repeat",hist:'Your days',d7:'7 days',d30:'30 days',avg:'Average',best:'Best streak',reviewed:'Days reviewed',
+backup:'Backup',exp:'Export backup',imp:'Import backup',impQ:'Replace everything in 小明 with this backup?',replace:'Replace',cancel:'Cancel',imported:'Backup restored',badFile:"That file isn't a 小明 backup",exported:'Backup saved'},
 zh:{appName:'小明',welcome:'让我们好好利用时间。',cont:'继续',home:'首页',plan:'计划',today:'今天',goals:'目标',review:'复盘',
 gm:'早上好',ga:'下午好',ge:'晚上好',doneToday:'今日',streak:'天连续',all:'全部',m:'月',w:'周',d:'日',
 empty:'还没有计划',start:'开始计划',pickM:'选择月份',pickW:'选择一周',pickD:'选择日期',open:'打开',
@@ -343,7 +365,9 @@ up:'上移',down:'下移',more:'选项',remove:'删除',done:'完成',back:'返�
 alarm:'闹钟',once:'一次',daily:'每天',pick:'选择星期',settings:'设置',rem:'每日提醒',sound:'闹钟铃声',lang:'语言',mR:'早上计划',eR:'晚间复盘',
 snd:{chime:'小光铃声',glow:'晨光',pulse:'轻脉冲'},setup:'闹钟设置',setupT:'确保闹钟准时响',allow:'去设置',
 st:{notif:['允许通知','闹钟需要通知权限'],exact:['闹钟和提醒','准时响铃'],fsi:['全屏提醒','锁屏时显示闹钟画面'],battery:['电池不受限制','后台不被关闭'],autostart:['允许自启动','应用信息 → 耗电管理：打开「允许自启动」和「允许后台行为」']},
-test:'测试闹钟',testing:'现在锁屏，1分钟后会响。',finishSetup:'完成',testTitle:'测试闹钟'}};
+test:'测试闹钟',testing:'现在锁屏，1分钟后会响。',finishSetup:'完成',testTitle:'测试闹钟',
+repeat:'重复',never:'不重复',hist:'你的每一天',d7:'7天',d30:'30天',avg:'平均',best:'最长连续',reviewed:'复盘天数',
+backup:'备份',exp:'导出备份',imp:'导入备份',impQ:'用这个备份替换小明里的所有内容吗？',replace:'替换',cancel:'取消',imported:'备份已恢复',badFile:'这不是小明的备份文件',exported:'备份已保存'}};
 
 const LS='littlelight.v1';
 let S={plans:{},reviews:{},lang:null,pending:[]};
@@ -351,18 +375,29 @@ try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)S=Object.assign(S,
 const NAT=(()=>{try{return !!(window.LL&&LL.load)}catch(e){return false}})();
 if(NAT){try{const d=LL.load();if(d)S=Object.assign(S,JSON.parse(d))}catch(e){}}
 if(!S.set)S.set={am:{on:true,t:'08:00'},pm:{on:true,t:'21:00'},sound:'chime'};
+if(!Array.isArray(S.recur))S.recur=[];
 const cache=()=>{const j=JSON.stringify(S);try{localStorage.setItem(LS,j)}catch(e){}if(NAT){try{LL.save(j)}catch(e){}syncAlarms()}};
-function syncAlarms(){if(!NAT)return;const a=[];
-  for(const p of Object.values(S.plans))if(p.type==='d')for(const it of p.items)if(it.al&&!(it.d&&it.al.r==='once')){const r=it.al.r;a.push({id:p.key+'_'+it.id,title:it.t,date:p.key,time:it.al.t,rep:Array.isArray(r)?'w:'+r.join(','):r})}
-  const st=S.set,td=today();if(st.am.on)a.push({id:'rem_am',title:T('amR'),date:td,time:st.am.t,rep:'daily'});if(st.pm.on)a.push({id:'rem_pm',title:T('pmR'),date:td,time:st.pm.t,rep:'daily'});
-  try{LL.setPrefs(S.lang||'zh',st.sound);LL.setAlarms(JSON.stringify(a))}catch(e){}}
+const repStr=r=>Array.isArray(r)?'w:'+r.join(','):r;
+function syncAlarms(){if(!NAT)return;const a=[],skip=[],td=today();
+  for(const p of Object.values(S.plans))if(p.type==='d')for(const it of p.items){
+    if(it.rid){if(it.d&&p.key>=addDays(td,-1))skip.push('rc_'+it.rid+'|'+p.key);continue}
+    if(it.al&&!(it.d&&it.al.r==='once'))a.push({id:p.key+'_'+it.id,title:it.t,date:p.key,time:it.al.t,rep:repStr(it.al.r),open:'today'})}
+  for(const r of S.recur){if(r.al)a.push({id:'rc_'+r.id,title:r.t,date:r.start,time:r.al.t,rep:repStr(r.r),open:'today'});for(const k of r.skip||[])if(k>=addDays(td,-1))skip.push('rc_'+r.id+'|'+k)}
+  const st=S.set;if(st.am.on)a.push({id:'rem_am',title:T('amR'),date:td,time:st.am.t,rep:'daily',open:'today'});if(st.pm.on)a.push({id:'rem_pm',title:T('pmR'),date:td,time:st.pm.t,rep:'daily',open:'review'});
+  try{LL.setPrefs(S.lang||'zh',st.sound);LL.setAlarms(JSON.stringify({alarms:a,skip}))}catch(e){}
+  try{if(LL.widget){const out={lang:S.lang||'zh',days:{}};for(const k of [td,addDays(td,1)]){const p=S.plans['d_'+k],its=(p?p.items:[]).map(i=>({t:i.t,d:!!i.d}));for(const r of S.recur)if(rMatch(r,k)&&!(p&&p.items.some(i=>i.rid===r.id)))its.push({t:r.t,d:false});out.days[k]=its}LL.widget(JSON.stringify(out))}}catch(e){}}
+function rMatch(r,k){if(k<r.start||(r.skip||[]).includes(k))return false;return r.r==='daily'||(Array.isArray(r.r)&&r.r.includes(parseD(k).getDay()))}
+function ensureDay(k){if(!S.recur.length||k<today())return;let p=S.plans['d_'+k],ch=false;
+  for(const r of S.recur)if(rMatch(r,k)&&!(p&&p.items.some(i=>i.rid===r.id))){p=p?(ch?p:clone(p)):{id:'d_'+k,type:'d',key:k,title:'',items:[]};ch=true;const it={id:Math.random().toString(36).slice(2,9),t:r.t,d:false,rid:r.id};if(r.al)it.al={t:r.al.t,r:r.r};p.items.push(it)}
+  if(ch)put(p)}
+const tpl=id=>S.recur.find(r=>r.id===id);
 const T=k=>TX[S.lang||'en'][k];
 const LOC=()=>S.lang==='zh'?'zh-CN':'en-US';
 
 let DB=null,UID=null,synced=false;
 const pPath=id=>'data/users/'+UID+'/'+id;
 const mPath=id=>'data/users/'+UID+'/lists/meta/'+id;
-function put(p){p.updated=Date.now();S.plans[p.id]=p;if(DB)DB.doc(pPath(p.id)).set(clone(p)).catch(()=>{});else if(!S.pending.includes(p.id))S.pending.push(p.id);cache()}
+function put(p){p.updated=Date.now();if(p.type==='d'&&S.recur&&p.key>=today())for(const it of p.items)if(it.rid){const r=S.recur.find(x=>x.id===it.rid);if(r){r.t=it.t;r.al=it.al?{t:it.al.t}:null}}S.plans[p.id]=p;if(DB)DB.doc(pPath(p.id)).set(clone(p)).catch(()=>{});else if(!S.pending.includes(p.id))S.pending.push(p.id);cache()}
 function drop(id){delete S.plans[id];if(DB)DB.doc(pPath(id)).delete().catch(()=>{});cache()}
 function putRev(r){S.reviews[r.date]=r;if(DB)DB.doc(mPath('r_'+r.date)).set(r).catch(()=>{});cache()}
 function putLang(){cache();if(DB)DB.doc(mPath('settings')).set({lang:S.lang}).catch(()=>{})}
@@ -404,7 +439,7 @@ flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-1 1-
 cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
 week:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M7 15h10"/>',
 month:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-plus:'<path d="M12 5v14M5 12h14"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',play:'<path d="M8 5l11 7-11 7z"/>'};
+plus:'<path d="M12 5v14M5 12h14"/>',repeat:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',play:'<path d="M8 5l11 7-11 7z"/>'};
 const ic=(n,c='ico')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
 const monthLabel=k=>new Intl.DateTimeFormat(LOC(),{year:'numeric',month:'long'}).format(parseD(k));
@@ -488,12 +523,12 @@ function taskRows(p,editable){const ms=p.type==='d'?msOptions(p.key):[];
     ${editable?`<input class="itx" data-i="${i}" value="${esc(it.t)}" aria-label="${esc(T('add')[p.type])}">`:`<span class="itx">${esc(it.t)}</span>`}
     ${NAT&&p.type==='d'?`<button class="bellb${it.al?' on':''}" data-act="al" data-i="${i}" aria-label="${esc(T('alarm'))}">${ic('bell')}${it.al?`<small>${esc(it.al.t)}</small>`:''}</button>`:''}
     <button class="ib" data-act="row" data-i="${i}" aria-label="${esc(T('more'))}" aria-expanded="${st.openRow===i}">${ic('dots')}</button></div>
-    ${m?`<span class="lnk">${esc(m.t)}</span>`:''}
+    ${m?`<span class="lnk">${esc(m.t)}</span>`:''}${it.rid&&tpl(it.rid)?`<span class="rpc">${ic('repeat')}${esc(repLabel(tpl(it.rid).r))}</span>`:''}
     ${st.openRow===i?`<div class="acts"><button class="ib" data-act="mvU" data-i="${i}" aria-label="${esc(T('up'))}">${ic('up')}</button><button class="ib" data-act="mvD" data-i="${i}" aria-label="${esc(T('down'))}">${ic('down')}</button>
-      ${p.type==='d'?`<input type="date" data-mv="${i}" aria-label="${esc(T('moveTo'))}" value="${p.key}">${ms.length?`<select data-ms="${i}" aria-label="${esc(T('link'))}"><option value="">${esc(T('link'))} —</option>${ms.map(x=>`<option value="${esc(x.id)}"${x.id===it.ms?' selected':''}>${esc(x.t)}</option>`).join('')}</select>`:''}`:''}
+      ${p.type==='d'?`<button class="ib" data-act="rep" data-i="${i}" aria-label="${esc(T('repeat'))}">${ic('repeat')}</button><input type="date" data-mv="${i}" aria-label="${esc(T('moveTo'))}" value="${p.key}">${ms.length?`<select data-ms="${i}" aria-label="${esc(T('link'))}"><option value="">${esc(T('link'))} —</option>${ms.map(x=>`<option value="${esc(x.id)}"${x.id===it.ms?' selected':''}>${esc(x.t)}</option>`).join('')}</select>`:''}`:''}
       <button class="ib" data-act="rm" data-i="${i}" aria-label="${esc(T('remove'))}">${ic('trash')}</button></div>`:''}</li>`}).join('')}
 
-function vToday(){const k=today();const p=S.plans[pid('d',k)]||blank('d',k);const w=S.plans[pid('w',wKeyOf(k))],m=S.plans[pid('m',k.slice(0,7))];
+function vToday(){const k=today();ensureDay(k);const p=S.plans[pid('d',k)]||blank('d',k);const w=S.plans[pid('w',wKeyOf(k))],m=S.plans[pid('m',k.slice(0,7))];
   const cr=[m&&m.title?`<div class="crumb"><span class="tag t-m">${esc(T('m'))}</span><b>${esc(m.title)}</b></div>`:'',w&&w.title?`<div class="crumb"><span class="tag t-w">${esc(T('w'))}</span><b>${esc(w.title)}</b></div>`:''].join('');
   return`<div class="tl"><div class="tdh"><h2 class="h2">${esc(dLabel(k))}</h2></div>${cr?`<div class="crumbs">${cr}</div>`:''}
   <ul class="items" id="tItems">${taskRows(p,false)}</ul>${p.items.length?'':`<p class="mute">${esc(T('noTasks'))}</p>`}
@@ -505,18 +540,18 @@ function vGoals(){const n=new Date(),cur=mk(n.getFullYear(),n.getMonth());const 
     :`<div class="empty"><div class="orb"></div><b>${esc(T('noGoals'))}</b></div>`;
   return`<div class="tdh"><h2 class="h2">${esc(T('goals'))}</h2><button class="btn" data-act="nav" data-v="month">${ic('plus')}${esc(T('newGoal'))}</button></div>${body}`}
 
-function vReview(){const k=today(),p=S.plans[pid('d',k)];
-  if(!p||!p.items.length)return`<div class="rv"><h2 class="h2">${esc(T('rvT'))}</h2><div class="empty"><div class="orb"></div><b>${esc(T('noTasks'))}</b><button class="btn" data-act="nav" data-v="today">${esc(T('add').d)}</button></div></div>`;
+function vReview(){ensureDay(today());const k=today(),p=S.plans[pid('d',k)];
+  if(!p||!p.items.length)return`<div class="rv"><h2 class="h2">${esc(T('rvT'))}</h2><div class="empty"><div class="orb"></div><b>${esc(T('noTasks'))}</b><button class="btn" data-act="nav" data-v="today">${esc(T('add').d)}</button></div>${vHist()}</div>`;
   if(!st.rv)st.rv={sel:p.items.filter(i=>i.d).map(i=>i.id),res:null};
   if(st.rv.res){const r=st.rv.res,pc=Math.round(r.done/r.planned*100),sk=streak(),msg=pc>=80?T('s4'):pc>=50?T('s3'):pc>0?T('s2'):T('s1');const uf=p.items.filter(i=>!i.d);
     return`<div class="rv"><div class="res">${ring(pc,`<span id="cnt">0</span>%`,`${r.done}/${r.planned}`)}<span class="streak">${ic('flame')}${sk} ${esc(T('streak'))}</span><p>${esc(msg)}</p>
     ${uf.length?`<div class="uf"><b>${esc(T('notDone'))}</b>${uf.map(i=>`<div><span>${esc(i.t)}</span><button data-act="tom" data-id="${esc(i.id)}">${esc(T('toTom'))}</button></div>`).join('')}</div>${uf.length>1?`<button class="btn" data-act="tomAll">${esc(T('allTom'))}</button>`:''}`:''}
-    <button class="btn" data-act="nav" data-v="home">${esc(T('goHome'))}</button></div></div>`}
-  return`<div class="rv"><h2 class="h2">${esc(T('rvT'))}</h2><p class="mute">${esc(T('rvH'))}</p><div class="rvl">${p.items.map(i=>{const on=st.rv.sel.includes(i.id);return`<button class="rt${on?' on':''}" data-act="rvt" data-id="${esc(i.id)}" aria-pressed="${on}"><span>${ic('check','')}</span>${esc(i.t)}</button>`}).join('')}</div><div class="center"><button class="btn" data-act="finish">${esc(T('finish'))}</button></div></div>`}
+    <button class="btn" data-act="nav" data-v="home">${esc(T('goHome'))}</button></div><div style="height:16px"></div>${vHist()}</div>`}
+  return`<div class="rv"><h2 class="h2">${esc(T('rvT'))}</h2><p class="mute">${esc(T('rvH'))}</p><div class="rvl">${p.items.map(i=>{const on=st.rv.sel.includes(i.id);return`<button class="rt${on?' on':''}" data-act="rvt" data-id="${esc(i.id)}" aria-pressed="${on}"><span>${ic('check','')}</span>${esc(i.t)}</button>`}).join('')}</div><div class="center"><button class="btn" data-act="finish">${esc(T('finish'))}</button></div><div style="height:22px"></div>${vHist()}</div>`}
 
 function countUp(to){const e=$('#cnt');if(!e)return;const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/1100);e.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 
-function openEditor(t,k){const p=S.plans[pid(t,k)];draft=p?clone(p):blank(t,k);st.openRow=-1;renderSheet(true)}
+function openEditor(t,k){if(t==='d')ensureDay(k);const p=S.plans[pid(t,k)];draft=p?clone(p):blank(t,k);st.openRow=-1;renderSheet(true)}
 function renderSheet(first){let sh=$('#sheet');if(!sh){sh=document.createElement('div');sh.id='sheet';sh.className='sheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');document.body.appendChild(sh)}
   const p=draft,exists=!!S.plans[p.id],r=prog(p.items);
   sh.innerHTML=`<div class="si"><div class="sh"><span class="tag t-${p.type}">${esc(T(p.type))}</span><span class="per">${esc(period(p))}</span><span class="mute">${r.d}/${r.n}</span><button class="x" data-act="close" aria-label="${esc(T('back'))}">${ic('x')}</button></div>
@@ -527,19 +562,51 @@ function renderSheet(first){let sh=$('#sheet');if(!sh){sh=document.createElement
   if(first)setTimeout(()=>{const t=$('#ttl');if(t&&!p.title)t.focus()},350)}
 function closeSheet(){draft=null;const s=$('#sheet');if(s)s.remove();render(true)}
 
-function moveTask(fromPlan,i,toKey){const it=fromPlan.items.splice(i,1)[0];if(!it)return;const tid=pid('d',toKey);const tp=tid===fromPlan.id?fromPlan:(S.plans[tid]?clone(S.plans[tid]):blank('d',toKey));delete it.ms;it.d=false;tp.items.push(it);if(tp!==fromPlan)put(tp);put(fromPlan)}
+function moveTask(fromPlan,i,toKey){const it=fromPlan.items.splice(i,1)[0];if(!it)return;if(it.rid){const r=tpl(it.rid);if(r)r.skip=(r.skip||[]).concat(fromPlan.key);delete it.rid;if(it.al)it.al={t:it.al.t,r:'once'}}const tid=pid('d',toKey);const tp=tid===fromPlan.id?fromPlan:(S.plans[tid]?clone(S.plans[tid]):blank('d',toKey));delete it.ms;it.d=false;tp.items.push(it);if(tp!==fromPlan)put(tp);put(fromPlan)}
 
 function againDlg(){const d=document.createElement('div');d.className='dlg';d.id='dlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.innerHTML=`<div><div class="orb"></div><h3>${esc(T('again'))}</h3><button class="btn" data-act="dlgPlan">${esc(T('yes'))}</button><button class="btn ghost" data-act="dlgHome">${esc(T('goHome'))}</button></div>`;document.body.appendChild(d);d.querySelector('.btn').focus()}
 function pmDlg(){const d=document.createElement('div');d.className='dlg';d.id='dlg';d.setAttribute('role','dialog');d.innerHTML=`<div><div class="orb"></div><h3>${esc(T('pmR'))}</h3><button class="btn" data-act="dlgRev">${esc(T('now'))}</button><button class="btn ghost" data-act="dlgClose">${esc(T('later'))}</button></div>`;document.body.appendChild(d)}
 
-let alE=null;
+let alE=null,rpE=null;
+const WD=()=>S.lang==='zh'?['日','一','二','三','四','五','六']:['S','M','T','W','T','F','S'];
+function repLabel(r){if(r==='daily')return T('daily');if(Array.isArray(r))return r.map(d=>WD()[d]).join(S.lang==='zh'?'、':' ');return''}
+function renderRep(){const d=$('#dlg');if(!d||!rpE)return;const r=rpE.r,cu=Array.isArray(r);
+  d.innerHTML=`<div><div class="orb"></div><h3>${esc(T('repeat'))}</h3><p class="mute" style="margin:0">${esc(rpE.t)}</p>
+  <div class="reps">${[['none',T('never')],['daily',T('daily')],['pick',T('pick')]].map(([k,l])=>`<button class="chip${(k==='pick'?cu:r===k)?' on':''}" data-act="rpR" data-r="${k}">${esc(l)}</button>`).join('')}</div>
+  ${cu?`<div class="wds">${WD().map((x,j)=>`<button class="wd${r.includes(j)?' on':''}" data-act="rpWd" data-d="${j}" aria-pressed="${r.includes(j)}">${esc(x)}</button>`).join('')}</div>`:''}
+  <button class="btn" data-act="rpSave">${esc(T('save'))}</button><button class="btn ghost" data-act="dlgClose">${esc(T('back'))}</button></div>`}
+function repApply(r){const inS=rpE.inS;const P=inS?draft:clone(S.plans[pid('d',today())]||blank('d',today()));const it=P.items[rpE.i];if(!it){rpE=null;return}
+  if(r==='none'){if(it.rid){const id=it.rid;S.recur=S.recur.filter(x=>x.id!==id);delete it.rid;if(it.al)it.al={t:it.al.t,r:'once'};
+      for(const q of Object.values(S.plans))if(q.type==='d'&&q.key>P.key&&q.items.some(x=>x.rid===id&&!x.d)){const c=clone(q);c.items=c.items.filter(x=>!(x.rid===id&&!x.d));put(c)}}}
+  else{let t=it.rid&&tpl(it.rid);if(t)t.r=r;else{t={id:rid(),t:it.t,r,al:it.al?{t:it.al.t}:null,start:P.key,skip:[]};S.recur.push(t);it.rid=t.id}if(it.al)it.al={t:it.al.t,r}}
+  P.title=(P.title||'').trim();put(clone(P));if(inS){draft=clone(S.plans[P.id]);renderSheet()}else render(true);rpE=null;const d=$('#dlg');if(d)d.remove()}
+function bestStreak(){const ks=Object.keys(S.reviews).filter(good).sort();let b=0,c=0,prev='';for(const k of ks){c=prev&&addDays(prev,1)===k?c+1:1;b=Math.max(b,c);prev=k}return b}
+function vHist(){const n=st.histN||7,td=today(),days=[];for(let i=n-1;i>=0;i--)days.push(addDays(td,-i));
+  const sc=days.map(k=>{const r=S.reviews[k];return r&&r.planned?r.done/r.planned:null}),got=sc.filter(x=>x!==null);const avg=got.length?Math.round(got.reduce((a,b)=>a+b,0)/got.length*100):0;
+  return`<section class="hist"><div class="hh"><b>${esc(T('hist'))}</b><button class="chip${n===7?' on':''}" data-act="histN" data-n="7">${esc(T('d7'))}</button><button class="chip${n===30?' on':''}" data-act="histN" data-n="30">${esc(T('d30'))}</button></div>
+  <div class="hstat"><div><strong>${avg}%</strong><span>${esc(T('avg'))}</span></div><div><strong>${got.length}/${n}</strong><span>${esc(T('reviewed'))}</span></div><div><strong>${bestStreak()}</strong><span>${esc(T('best'))}</span></div></div>
+  <div class="bars">${days.map((k,i)=>{const v=sc[i],d=parseD(k);const lb=n===7?WD()[d.getDay()]:(i%5===4||i===n-1?String(d.getDate()):'');return`<div class="bc" title="${esc(dLabel(k))}${v===null?'':' · '+Math.round(v*100)+'%'}"><div><i class="${v===null?'na':v>=.8?'hi':''}" style="height:${v===null?4:Math.max(4,v*100)}%;animation-delay:${i*(n===7?.05:.015)}s"></i></div><small>${esc(lb)}</small></div>`}).join('')}</div></section>`}
+const IN_FRAME=(()=>{try{return window.top!==window}catch(e){return true}})();
+const CAN_BACKUP=NAT||!IN_FRAME;
+let pendImp=null;
+function doExport(){const j=JSON.stringify(Object.assign({app:'littlelight',v:1,at:new Date().toISOString()},S));
+  if(NAT){try{LL.exportData(j)}catch(e){}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download='xiaoming-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(T('exported'))}
+function doImport(){if(NAT){try{LL.importData()}catch(e){}return}const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{const f=i.files[0];if(f)f.text().then(t=>window.llImport(t))};i.click()}
+window.llImport=t=>{let o=null;try{o=JSON.parse(t)}catch(e){}if(!o||typeof o.plans!=='object'||!o.plans){toast(T('badFile'));return}pendImp=o;
+  if($('#set'))$('#set').remove();const d=document.createElement('div');d.className='dlg';d.id='dlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML=`<div><div class="orb"></div><h3>${esc(T('impQ'))}</h3><button class="btn" data-act="impYes">${esc(T('replace'))}</button><button class="btn ghost" data-act="dlgClose">${esc(T('cancel'))}</button></div>`;document.body.appendChild(d)};
+window.llToast=k=>toast(T(k));
+let pendingGo='';
+window.llGo=v=>{if(!['today','review','home'].includes(v))return;if(!inApp){pendingGo=v;if(S.lang)enter();return}['#dlg','#set'].forEach(x=>{const e=$(x);if(e)e.remove()});if(draft)closeSheet();go(v)};
 const defT=()=>{const d=new Date();d.setMinutes(0);d.setHours(d.getHours()+1);return pad(d.getHours())+':'+pad(d.getMinutes())};
 function renderAl(){const d=$('#dlg');if(!d||!alE)return;const r=alE.r,cu=Array.isArray(r),wd=S.lang==='zh'?['日','一','二','三','四','五','六']:['S','M','T','W','T','F','S'];
   d.innerHTML=`<div><div class="orb"></div><h3>${esc(T('alarm'))}</h3><input type="time" class="tin" id="alT" value="${esc(alE.t)}" aria-label="${esc(T('alarm'))}">
-  <div class="reps">${['once','daily','pick'].map(k=>`<button class="chip${(k==='pick'?cu:r===k)?' on':''}" data-act="alRep" data-r="${k}">${esc(T(k))}</button>`).join('')}</div>
-  ${cu?`<div class="wds">${wd.map((x,j)=>`<button class="wd${r.includes(j)?' on':''}" data-act="alWd" data-d="${j}" aria-pressed="${r.includes(j)}">${esc(x)}</button>`).join('')}</div>`:''}
+  ${alE.lock?`<span class="rpc" style="margin:0">${ic('repeat')}${esc(repLabel(r))}</span>`:`<div class="reps">${['once','daily','pick'].map(k=>`<button class="chip${(k==='pick'?cu:r===k)?' on':''}" data-act="alRep" data-r="${k}">${esc(T(k))}</button>`).join('')}</div>`}
+  ${cu&&!alE.lock?`<div class="wds">${wd.map((x,j)=>`<button class="wd${r.includes(j)?' on':''}" data-act="alWd" data-d="${j}" aria-pressed="${r.includes(j)}">${esc(x)}</button>`).join('')}</div>`:''}
   <button class="btn" data-act="alSave">${esc(T('save'))}</button>${alE.had?`<button class="btn ghost" data-act="alDel">${esc(T('remove'))}</button>`:`<button class="btn ghost" data-act="dlgClose">${esc(T('back'))}</button>`}</div>`}
-function alApply(v){const inS=alE.inS;const P=inS?draft:clone(S.plans[pid('d',today())]||blank('d',today()));const it=P.items[alE.i];if(it){if(v)it.al=v;else delete it.al}
+function alApply(v){const inS=alE.inS;const P=inS?draft:clone(S.plans[pid('d',today())]||blank('d',today()));const it=P.items[alE.i];if(it){if(v)it.al=v;else delete it.al;
+    if(it.rid){const r=tpl(it.rid);if(r){r.al=v?{t:v.t}:null;for(const q of Object.values(S.plans))if(q.type==='d'&&q.key>P.key&&q.items.some(x=>x.rid===r.id)){const c=clone(q);c.items.forEach(x=>{if(x.rid===r.id){if(v)x.al={t:v.t,r:r.r};else delete x.al}});put(c)}}}}
   if(inS)renderSheet();else{put(P);render(true)}alE=null;const d=$('#dlg');if(d)d.remove()}
 function vSetup(){let s={};try{s=JSON.parse(LL.status())}catch(e){}
   const steps=[['notif',s.notif],['exact',s.exact]];if(s.needFsi)steps.push(['fsi',s.fsi]);steps.push(['battery',s.battery],['autostart',!!S.autoOK]);
@@ -548,10 +615,12 @@ function vSetup(){let s={};try{s=JSON.parse(LL.status())}catch(e){}
   <div class="center" style="margin-top:22px"><button class="btn" data-act="setupDone">${esc(T('finishSetup'))}</button></div>`}
 function openSettings(){let d=$('#set');if(!d){d=document.createElement('div');d.id='set';d.className='sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.appendChild(d)}
   const st2=S.set;d.innerHTML=`<div class="si"><div class="sh"><b style="flex:1;font-size:24px">${esc(T('settings'))}</b><button class="x" data-act="setClose" aria-label="${esc(T('back'))}">${ic('x')}</button></div>
-  <div class="grp"><h4>${esc(T('rem'))}</h4>${['am','pm'].map(k=>`<div class="setrow"><b>${esc(T(k==='am'?'mR':'eR'))}</b><input type="time" data-st="${k}" value="${esc(st2[k].t)}" aria-label="${esc(T(k==='am'?'amR':'pmR'))}"><input type="checkbox" class="sw" data-sw="${k}"${st2[k].on?' checked':''} aria-label="${esc(T(k==='am'?'amR':'pmR'))}"></div>`).join('')}</div>
+  ${NAT?`<div class="grp"><h4>${esc(T('rem'))}</h4>${['am','pm'].map(k=>`<div class="setrow"><b>${esc(T(k==='am'?'mR':'eR'))}</b><input type="time" data-st="${k}" value="${esc(st2[k].t)}" aria-label="${esc(T(k==='am'?'amR':'pmR'))}"><input type="checkbox" class="sw" data-sw="${k}"${st2[k].on?' checked':''} aria-label="${esc(T(k==='am'?'amR':'pmR'))}"></div>`).join('')}</div>
   <div class="grp"><h4>${esc(T('sound'))}</h4>${['chime','glow','pulse'].map(k=>`<button class="setrow snd${st2.sound===k?' on':''}" data-act="snd" data-s="${k}"><span class="radio"></span><b>${esc(T('snd')[k])}</b>${ic('play')}</button>`).join('')}</div>
+`:''}
   <div class="grp"><h4>${esc(T('lang'))}</h4><div class="reps" style="justify-content:flex-start"><button class="chip${S.lang!=='zh'?' on':''}" data-act="setLang" data-l="en">English</button><button class="chip${S.lang==='zh'?' on':''}" data-act="setLang" data-l="zh">中文</button></div></div>
-  <div class="center" style="margin-top:18px"><button class="btn ghost" data-act="openSetup">${ic('bell')}${esc(T('setup'))}</button></div></div>`}
+  ${CAN_BACKUP?`<div class="grp"><h4>${esc(T('backup'))}</h4><div class="bk"><button class="btn ghost" data-act="exp">${esc(T('exp'))}</button><button class="btn ghost" data-act="imp">${esc(T('imp'))}</button></div></div>`:''}
+  ${NAT?`<div class="center" style="margin-top:18px"><button class="btn ghost" data-act="openSetup">${ic('bell')}${esc(T('setup'))}</button></div>`:''}</div>`}
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
@@ -569,7 +638,7 @@ document.addEventListener('click',e=>{
   case'ck':{if(!P)break;const it=P.items[i];it.d=!it.d;if(it.d)burst(b);if(inSheet){b.classList.toggle('on',it.d);b.setAttribute('aria-pressed',it.d);b.closest('.it').classList.toggle('dn',it.d)}else{put(P);setTimeout(()=>render(true),it.d?280:0)}break}
   case'row':st.openRow=st.openRow===i?-1:i;inSheet?renderSheet():render(true);break
   case'mvU':case'mvD':{if(!P)break;const j=a==='mvU'?i-1:i+1;if(j<0||j>=P.items.length)break;[P.items[i],P.items[j]]=[P.items[j],P.items[i]];st.openRow=j;if(inSheet)renderSheet();else{put(P);render(true)}break}
-  case'rm':{if(!P)break;P.items.splice(i,1);st.openRow=-1;if(inSheet)renderSheet();else{put(P);render(true)}break}
+  case'rm':{if(!P)break;{const it=P.items[i];if(it&&it.rid){const r=tpl(it.rid);if(r){r.skip=(r.skip||[]).concat(P.key);cache()}}}P.items.splice(i,1);st.openRow=-1;if(inSheet)renderSheet();else{put(P);render(true)}break}
   case'close':closeSheet();break;
   case'save':{const p=draft;p.title=p.title.trim();p.items=p.items.filter(x=>x.t.trim());if(!p.title&&!p.items.length){if(S.plans[p.id])drop(p.id);closeSheet();break}put(p);closeSheet();toast(T('saved'));againDlg();break}
   case'delPlan':drop(draft.id);closeSheet();break;
@@ -577,11 +646,22 @@ document.addEventListener('click',e=>{
   case'dlgHome':$('#dlg').remove();go('home');break;
   case'dlgRev':$('#dlg').remove();go('review');break;
   case'dlgClose':$('#dlg').remove();alE=null;break;
-  case'al':{if(!P)break;const it=P.items[i];if(!it)break;alE={i,inS:inSheet,t:it.al?it.al.t:defT(),r:it.al?clone(it.al.r):'once',had:!!it.al};const d=document.createElement('div');d.className='dlg';d.id='dlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.appendChild(d);renderAl();break}
+  case'al':{if(!P)break;const it=P.items[i];if(!it)break;const rt=it.rid&&tpl(it.rid);alE={i,inS:inSheet,t:it.al?it.al.t:defT(),r:rt?clone(rt.r):(it.al?clone(it.al.r):'once'),had:!!it.al,lock:!!rt};const d=document.createElement('div');d.className='dlg';d.id='dlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.appendChild(d);renderAl();break}
   case'alRep':{const r=b.dataset.r;alE.t=$('#alT').value||alE.t;alE.r=r==='pick'?(Array.isArray(alE.r)?alE.r:[1,2,3,4,5]):r;renderAl();break}
   case'alWd':{const d=+b.dataset.d,a=alE.r,k=a.indexOf(d);if(k<0)a.push(d);else a.splice(k,1);a.sort();alE.t=$('#alT').value||alE.t;renderAl();break}
   case'alSave':{const t=$('#alT').value;if(!t)break;let r=alE.r;if(Array.isArray(r)&&!r.length)r='once';alApply({t,r});break}
   case'alDel':alApply(null);break;
+  case'rep':{if(!P)break;const it=P.items[i];if(!it)break;const t=it.rid&&tpl(it.rid);rpE={i,inS:inSheet,t:it.t,r:t?clone(t.r):'daily'};const d=document.createElement('div');d.className='dlg';d.id='dlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.appendChild(d);renderRep();break}
+  case'rpR':{const r=b.dataset.r;rpE.r=r==='pick'?(Array.isArray(rpE.r)?rpE.r:[1,2,3,4,5]):r;renderRep();break}
+  case'rpWd':{const d=+b.dataset.d,a=rpE.r,k=a.indexOf(d);if(k<0)a.push(d);else a.splice(k,1);a.sort();renderRep();break}
+  case'rpSave':{let r=rpE.r;if(Array.isArray(r)&&!r.length)r='none';repApply(r);break}
+  case'histN':st.histN=+b.dataset.n;render(true);break;
+  case'exp':doExport();break;
+  case'imp':doImport();break;
+  case'impYes':{const o=pendImp;pendImp=null;$('#dlg').remove();if(!o)break;const keepLang=S.lang;S={plans:{},reviews:{},lang:keepLang,pending:[]};
+    for(const k of ['plans','reviews','set','recur','setupDone','autoOK'])if(o[k]!==undefined)S[k]=o[k];if(!S.set)S.set={am:{on:true,t:'08:00'},pm:{on:true,t:'21:00'},sound:'chime'};if(!Array.isArray(S.recur))S.recur=[];
+    S.pending=Object.keys(S.plans);for(const p of Object.values(S.plans)){if(DB)DB.doc(pPath(p.id)).set(clone(p)).catch(()=>{})}for(const r of Object.values(S.reviews)){if(DB&&r&&r.date)DB.doc(mPath('r_'+r.date)).set(r).catch(()=>{})}
+    cache();toast(T('imported'));go('home');break}
   case'setClose':$('#set').remove();break;
   case'snd':S.set.sound=b.dataset.s;cache();openSettings();try{LL.preview(b.dataset.s)}catch(x){}break;
   case'setLang':S.lang=b.dataset.l;putLang();applyLang();openSettings();break;
@@ -612,7 +692,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f
 
 function applyLang(){document.documentElement.lang=S.lang==='zh'?'zh-CN':'en';$('#appName').textContent=T('appName');$('#langBtn').textContent=S.lang==='zh'?'EN':'中';document.title=S.lang==='zh'?'小明 · Little Light':'Little Light';if(inApp)render(true)}
 $('#gear').addEventListener('click',openSettings);
-if(NAT){$('#gear').classList.remove('hidden');$('#langBtn').classList.add('hidden')}
+if(NAT){$('#gear').classList.remove('hidden');$('#langBtn').classList.add('hidden')}else if(CAN_BACKUP)$('#gear').classList.remove('hidden');
 $('#langBtn').addEventListener('click',()=>{S.lang=S.lang==='zh'?'en':'zh';putLang();applyLang()});
 
 const NOTE=(()=>{try{return 'Notification' in window&&window.top===window}catch(e){return false}})();
@@ -637,10 +717,10 @@ fx();
 let timer=0;
 function welcome(){$('#langs').classList.add('hidden');$('#wel').classList.remove('hidden');$('#welTxt').textContent=T('welcome');$('#go').textContent=T('cont');
   const pr=$('#prog');pr.classList.remove('run');void pr.offsetWidth;pr.classList.add('run');clearTimeout(timer);timer=setTimeout(enter,3000);$('#go').focus()}
-function enter(){if(inApp)return;clearTimeout(timer);inApp=true;sp.classList.add('out');setTimeout(()=>{sp.remove();fxOn=false},650);$('#app').classList.remove('hidden');applyLang();if(NAT){try{LL.bar('app')}catch(e){}if(!S.setupDone)st.view='setup';syncAlarms()}render();setupBell();setInterval(checkTimes,30000);setTimeout(checkTimes,1500)}
+function enter(){if(inApp)return;clearTimeout(timer);inApp=true;sp.classList.add('out');setTimeout(()=>{sp.remove();fxOn=false},650);$('#app').classList.remove('hidden');applyLang();ensureDay(today());ensureDay(addDays(today(),1));if(NAT){try{LL.bar('app')}catch(e){}if(!S.setupDone)st.view='setup';syncAlarms()}if(pendingGo&&st.view!=='setup')st.view=pendingGo;pendingGo='';render();setupBell();setInterval(checkTimes,30000);setTimeout(checkTimes,1500)}
 document.querySelectorAll('.lb').forEach(b=>b.addEventListener('click',()=>{S.lang=b.dataset.lang;putLang();welcome()}));
 $('#go').addEventListener('click',enter);
-if(S.lang)welcome();
+{let g='';try{if(NAT&&LL.pendingGo)g=LL.pendingGo()}catch(e){}if(g&&S.lang){pendingGo=g;enter()}else if(S.lang)welcome()}
 connect();
 }
 </script>

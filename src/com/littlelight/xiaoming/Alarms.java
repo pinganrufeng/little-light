@@ -22,13 +22,35 @@ final class Alarms {
     }
 
     static void save(Context c, String json) {
-        prefs(c).edit().putString("alarms", json).commit();
+        String alarms = json, skip = "[]";
+        try {
+            if (json.trim().startsWith("{")) {
+                JSONObject o = new JSONObject(json);
+                alarms = o.optJSONArray("alarms") == null ? "[]" : o.getJSONArray("alarms").toString();
+                skip = o.optJSONArray("skip") == null ? "[]" : o.getJSONArray("skip").toString();
+            }
+        } catch (Exception ignored) { }
+        prefs(c).edit().putString("alarms", alarms).putString("skip", skip).commit();
         scheduleAll(c);
     }
 
-    static void snooze(Context c, String title, int minutes) {
+    /** True if this repeating alarm should stay quiet today (task already done or removed for today). */
+    static boolean skippedToday(Context c, String id) {
+        if (id == null) return false;
+        String key = id + "|" + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString("skip", "[]"));
+            for (int i = 0; i < a.length(); i++) if (key.equals(a.optString(i))) return true;
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    static void snooze(Context c, String title, int minutes) { snooze(c, title, minutes, ""); }
+
+    static void snooze(Context c, String title, int minutes, String open) {
         long t = System.currentTimeMillis() + minutes * 60000L;
-        prefs(c).edit().putLong("snT", t).putString("snTitle", title == null ? "" : title).commit();
+        prefs(c).edit().putLong("snT", t).putString("snTitle", title == null ? "" : title)
+                .putString("snOpen", open == null ? "" : open).commit();
         scheduleAll(c);
     }
 
@@ -62,21 +84,21 @@ final class Alarms {
                 if (t < 0) continue;
                 String id = o.optString("id");
                 int code = (id.hashCode() & 0x7fffffff) | 0x1000;
-                set(c, am, code, t, o.optString("title"), id);
+                set(c, am, code, t, o.optString("title"), id, o.optString("open"));
                 codes.append(code).append(',');
             }
         } catch (Exception ignored) { }
         long st = p.getLong("snT", 0);
         if (st > now) {
-            set(c, am, SNOOZE_CODE, st, p.getString("snTitle", ""), "snooze");
+            set(c, am, SNOOZE_CODE, st, p.getString("snTitle", ""), "snooze", p.getString("snOpen", ""));
             codes.append(SNOOZE_CODE).append(',');
         }
         p.edit().putString("codes", codes.toString()).apply();
     }
 
-    static void set(Context c, AlarmManager am, int code, long t, String title, String id) {
+    static void set(Context c, AlarmManager am, int code, long t, String title, String id, String open) {
         Intent i = new Intent(c, AlarmReceiver.class).setAction(ACTION)
-                .putExtra("title", title).putExtra("id", id);
+                .putExtra("title", title).putExtra("id", id).putExtra("open", open);
         PendingIntent pi = PendingIntent.getBroadcast(c, code, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try {

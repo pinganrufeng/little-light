@@ -4,6 +4,15 @@ All versions of 小明 / Little Light, newest first. Each version has a git tag 
 
 所有版本，最新的在最上面。每个版本都有对应的标签和可下载的 APK。
 
+## 1.1 · 2026-12-15
+**Five improvements · 五项改进**
+1. **Backup · 备份:** export everything to one file and import it again after a reinstall or on a new phone.
+2. **Repeating tasks · 重复任务:** a task can repeat every day or on chosen weekdays, with a small 每天 tag. Its alarm repeats too, and stays quiet on days the task is already done.
+3. **Alarms open the right screen:** the 21:00 alarm has 开始复盘 (Start review) as its main button and opens the review directly.
+4. **Progress over time:** a chart of the last days' review scores.
+5. **Home-screen widget · 桌面小部件:** shows today's tasks and progress (`WidgetProvider.java`).
+- Signed with the same key as 1.0, so it installs over 1.0 without losing plans.
+
 ## 1.0 · 2026-12-15
 **First Android app · 第一个安卓版本**
 - 小明 / Little Light becomes a real Android app (APK, 558 KB, Android 8 and newer) with its own glowing-orb icon.

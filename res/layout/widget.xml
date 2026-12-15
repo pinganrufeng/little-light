@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/widget_bg">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@mipmap/ic_fg"
+            android:scaleType="centerCrop"/>
+        <TextView
+            android:id="@+id/w_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="小明 · 今天"
+            android:textColor="#FFFFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:singleLine="true"/>
+        <TextView
+            android:id="@+id/w_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0/0"
+            android:textColor="#FFFFE3A3"
+            android:textSize="15sp"
+            android:textStyle="bold"/>
+    </LinearLayout>
+    <ProgressBar
+        android:id="@+id/w_prog"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="6dp"
+        android:max="100"
+        android:progress="0"
+        android:progressDrawable="@drawable/widget_prog"/>
+    <TextView android:id="@+id/w_t1" style="@style/WLine"/>
+    <TextView android:id="@+id/w_t2" style="@style/WLine"/>
+    <TextView android:id="@+id/w_t3" style="@style/WLine"/>
+    <TextView android:id="@+id/w_t4" style="@style/WLine"/>
+    <TextView android:id="@+id/w_t5" style="@style/WLine"/>
+    <TextView
+        android:id="@+id/w_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="打开小明，看看今天"
+        android:textColor="#CCFFFFFF"
+        android:textSize="13sp"/>
+</LinearLayout>

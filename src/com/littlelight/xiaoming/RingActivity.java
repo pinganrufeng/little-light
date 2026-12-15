@@ -84,10 +84,22 @@ public class RingActivity extends Activity {
         View space = new View(this);
         root.addView(space, new LinearLayout.LayoutParams(1, 0, 1f));
 
-        Button stop = button(zh ? "停止" : "Stop", Color.WHITE, 0xFF22094F, 20);
+        final String open = RingService.curOpen;
+        boolean hasOpen = "review".equals(open) || "today".equals(open);
+        String primary = !hasOpen ? (zh ? "停止" : "Stop")
+                : "review".equals(open) ? (zh ? "开始复盘" : "Start review") : (zh ? "查看今天" : "Open today");
+        Button main = button(primary, Color.WHITE, 0xFF22094F, 20);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, px(68));
-        root.addView(stop, sp);
-        stop.setOnClickListener(v -> send(RingService.STOP, 0));
+        root.addView(main, sp);
+        main.setOnClickListener(v -> {
+            if (hasOpen) {
+                try {
+                    startActivity(new Intent(this, MainActivity.class).putExtra("go", open)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                } catch (Exception ignored) { }
+            }
+            send(RingService.STOP, 0);
+        });
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -100,6 +112,14 @@ public class RingActivity extends Activity {
         h1.rightMargin = px(6);
         LinearLayout.LayoutParams h2 = new LinearLayout.LayoutParams(0, -1, 1f);
         h2.leftMargin = px(6);
+        if (hasOpen) {
+            Button st = button(zh ? "停止" : "Stop", 0x33FFFFFF, Color.WHITE, 17);
+            LinearLayout.LayoutParams h0 = new LinearLayout.LayoutParams(0, -1, 1f);
+            h0.rightMargin = px(6);
+            h1.leftMargin = px(6);
+            row.addView(st, h0);
+            st.setOnClickListener(v -> send(RingService.STOP, 0));
+        }
         row.addView(s5, h1);
         row.addView(s10, h2);
         s5.setOnClickListener(v -> send(RingService.SNOOZE, 5));

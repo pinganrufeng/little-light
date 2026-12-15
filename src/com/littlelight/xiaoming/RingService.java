@@ -36,6 +36,7 @@ public class RingService extends Service {
 
     static volatile String curTitle = "";
     static volatile boolean ringing = false;
+    static volatile String curOpen = "";
     static WeakReference<RingActivity> act;
 
     private MediaPlayer mp;
@@ -54,12 +55,14 @@ public class RingService extends Service {
         String a = i == null ? RING : i.getAction();
         if (STOP.equals(a)) { stopAll(); return START_NOT_STICKY; }
         if (SNOOZE.equals(a)) {
-            Alarms.snooze(this, curTitle, i.getIntExtra("min", 5));
+            Alarms.snooze(this, curTitle, i.getIntExtra("min", 5), curOpen);
             stopAll();
             return START_NOT_STICKY;
         }
         String t = i == null ? null : i.getStringExtra("title");
         if (t == null) t = "";
+        String o = i == null ? null : i.getStringExtra("open");
+        if (!ringing || curOpen.isEmpty()) curOpen = o == null ? "" : o;
         if (ringing && !curTitle.isEmpty() && !t.isEmpty() && !curTitle.contains(t)) curTitle = curTitle + " · " + t;
         else if (!t.isEmpty() || curTitle.isEmpty()) curTitle = t;
         Notification n = build();
@@ -178,6 +181,7 @@ public class RingService extends Service {
     void stopAll() {
         release();
         curTitle = "";
+        curOpen = "";
         RingActivity ra = act == null ? null : act.get();
         if (ra != null) ra.finish();
         stopForeground(true);
