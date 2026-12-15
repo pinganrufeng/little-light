@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------
+# Files that must NEVER be uploaded / 绝不能上传的文件
+# ---------------------------------------------------------------
+# The signing key proves that an update really comes from Pinganrufeng
+# Studios. Anyone who had it could publish a fake 小明 update that
+# installs over the real one. Keep it only on your own computer.
+*.jks
+*.keystore
+KEEP SAFE*
+*password*.txt
+
+# Firebase settings file for Google sign-in. It ties the app to your
+# own Firebase project, so it stays private too.
+google-services.json
+
+# Build output (made again on every build)
+build/
+.gradle/
+local.properties
+*.apk

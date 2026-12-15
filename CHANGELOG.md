@@ -1,0 +1,19 @@
+# Changelog · 更新记录
+
+All versions of 小明 / Little Light, newest first. Each version has a git tag and a downloadable APK on the [Releases](../../releases) page.
+
+所有版本，最新的在最上面。每个版本都有对应的标签和可下载的 APK。
+
+## 1.0 · 2026-12-15
+**First Android app · 第一个安卓版本**
+- 小明 / Little Light becomes a real Android app (APK, 558 KB, Android 8 and newer) with its own glowing-orb icon.
+- Everything from the web version: English / 中文 welcome, month wheel, week picker, day calendar, task editor, Today, Goals, evening review with score and streak, decorative background.
+- Alarms that ring even when the app is closed, the screen is locked or the phone has restarted, with Stop and Snooze (5 or 10 minutes).
+- Three built-in alarm sounds: Little Light Chime, Morning Glow, Gentle Pulse.
+- Daily reminders at 08:00 设定今天的计划 and 21:00 晚间复盘, each can be switched on or off and moved.
+- Works fully offline, no account, no Google services, all data stays on the phone.
+
+## Before 1.0 · Web version · 网页版
+- Built first as a single interactive web page: purple design, glowing light, sparkles, very little text.
+- An offline `Little Light.html` file was made for friends in China, where claude.ai links don't open.
+- Added a soft decorative background and calendar reminders (`.ics`) at a friend's request.
