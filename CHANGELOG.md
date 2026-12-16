@@ -4,6 +4,15 @@ All versions of 小明 / Little Light, newest first. Each version has a git tag 
 
 所有版本，最新的在最上面。每个版本都有对应的标签和可下载的 APK。
 
+## 1.2 · 2026-12-16
+**Google sign-in and cloud sync · Google 账号登录与云同步**
+- Optional "Sign in with Google" in ⚙️ Settings → Account. Plans upload to the user's own Firebase (Firestore) space and every change saves automatically a second or two later.
+- Sync works both ways, deletions included. On a new phone, signing in brings everything back.
+- Settings shows the name, email and last sync time, with Sync now and Sign out.
+- Signing in stays optional: without it the app works fully offline as before (important for users in China, where Google is blocked).
+- The build moved from a hand-made script (`build.sh`) to Gradle (`build.gradle`, `gbuild.sh`).
+- New `Cloud.java` talks to Firebase over plain HTTPS.
+
 ## 1.1 · 2026-12-15
 **Five improvements · 五项改进**
 1. **Backup · 备份:** export everything to one file and import it again after a reinstall or on a new phone.

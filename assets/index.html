@@ -319,6 +319,9 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 0}
 @keyframes grow{from{transform:scaleY(0)}}
 .bk{display:flex;gap:8px;flex-wrap:wrap}
 .bk .btn{flex:1;min-width:140px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;border-radius:999px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600;font-size:16px;box-shadow:0 2px 8px rgba(60,20,120,.08)}
+.gbtn svg{width:22px;height:22px;flex:none}
+.av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--v),#c084fc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
 </style>
 
 <script>
@@ -351,7 +354,7 @@ snd:{chime:'Little Light Chime',glow:'Morning Glow',pulse:'Gentle Pulse'},setup:
 st:{notif:['Allow notifications','So alarms can show'],exact:['Alarms & reminders','Ring exactly on time'],fsi:['Full-screen alerts','Show the alarm on the lock screen'],battery:['No battery restriction','Keep 小明 alive in the background'],autostart:['Allow auto-launch','App info → Battery: turn on auto-launch and background activity']},
 test:'Test alarm',testing:'Lock your phone. It rings in 1 minute.',finishSetup:'Done',testTitle:'Test alarm',
 repeat:'Repeat',never:"Don't repeat",hist:'Your days',d7:'7 days',d30:'30 days',avg:'Average',best:'Best streak',reviewed:'Days reviewed',
-backup:'Backup',exp:'Export backup',imp:'Import backup',impQ:'Replace everything in 小明 with this backup?',replace:'Replace',cancel:'Cancel',imported:'Backup restored',badFile:"That file isn't a 小明 backup",exported:'Backup saved'},
+backup:'Backup',account:'Account',signInG:'Sign in with Google',signHint:'Your plans save to your Google account automatically.',signedIn:'Signed in. Syncing…',signFail:'Sign-in failed',noGoogle:'Google sign-in is not available on this phone',syncNow:'Sync now',signOut:'Sign out',signedOut:'Signed out. Your plans stay on this phone.',syncing:'Syncing…',synced:'Synced',syncErr:"Couldn't sync. Will retry.",exp:'Export backup',imp:'Import backup',impQ:'Replace everything in 小明 with this backup?',replace:'Replace',cancel:'Cancel',imported:'Backup restored',badFile:"That file isn't a 小明 backup",exported:'Backup saved'},
 zh:{appName:'小明',welcome:'让我们好好利用时间。',cont:'继续',home:'首页',plan:'计划',today:'今天',goals:'目标',review:'复盘',
 gm:'早上好',ga:'下午好',ge:'晚上好',doneToday:'今日',streak:'天连续',all:'全部',m:'月',w:'周',d:'日',
 empty:'还没有计划',start:'开始计划',pickM:'选择月份',pickW:'选择一周',pickD:'选择日期',open:'打开',
@@ -367,7 +370,7 @@ snd:{chime:'小光铃声',glow:'晨光',pulse:'轻脉冲'},setup:'闹钟设置',
 st:{notif:['允许通知','闹钟需要通知权限'],exact:['闹钟和提醒','准时响铃'],fsi:['全屏提醒','锁屏时显示闹钟画面'],battery:['电池不受限制','后台不被关闭'],autostart:['允许自启动','应用信息 → 耗电管理：打开「允许自启动」和「允许后台行为」']},
 test:'测试闹钟',testing:'现在锁屏，1分钟后会响。',finishSetup:'完成',testTitle:'测试闹钟',
 repeat:'重复',never:'不重复',hist:'你的每一天',d7:'7天',d30:'30天',avg:'平均',best:'最长连续',reviewed:'复盘天数',
-backup:'备份',exp:'导出备份',imp:'导入备份',impQ:'用这个备份替换小明里的所有内容吗？',replace:'替换',cancel:'取消',imported:'备份已恢复',badFile:'这不是小明的备份文件',exported:'备份已保存'}};
+backup:'备份',account:'账户',signInG:'使用 Google 登录',signHint:'计划会自动保存到你的 Google 账户。',signedIn:'已登录，正在同步…',signFail:'登录失败',noGoogle:'这台手机无法使用 Google 登录',syncNow:'立即同步',signOut:'退出登录',signedOut:'已退出。计划仍保存在这台手机上。',syncing:'同步中…',synced:'已同步',syncErr:'同步失败，稍后重试',exp:'导出备份',imp:'导入备份',impQ:'用这个备份替换小明里的所有内容吗？',replace:'替换',cancel:'取消',imported:'备份已恢复',badFile:'这不是小明的备份文件',exported:'备份已保存'}};
 
 const LS='littlelight.v1';
 let S={plans:{},reviews:{},lang:null,pending:[]};
@@ -376,7 +379,39 @@ const NAT=(()=>{try{return !!(window.LL&&LL.load)}catch(e){return false}})();
 if(NAT){try{const d=LL.load();if(d)S=Object.assign(S,JSON.parse(d))}catch(e){}}
 if(!S.set)S.set={am:{on:true,t:'08:00'},pm:{on:true,t:'21:00'},sound:'chime'};
 if(!Array.isArray(S.recur))S.recur=[];
-const cache=()=>{const j=JSON.stringify(S);try{localStorage.setItem(LS,j)}catch(e){}if(NAT){try{LL.save(j)}catch(e){}syncAlarms()}};
+const metaSig=()=>JSON.stringify([S.reviews,S.recur,S.set||null,!!S.setupDone,!!S.autoOK]);
+const cache=np=>{if(NAT&&!np){const g=metaSig();if(g!==S.metaSig){S.metaSig=g;S.metaUpdated=Date.now();S.metaDirty=true}}
+  const j=JSON.stringify(S);try{localStorage.setItem(LS,j)}catch(e){}if(NAT){try{LL.save(j)}catch(e){}syncAlarms()}if(!np)schedulePush()};
+let CU=null;try{if(NAT&&LL.cloudUser){const u=LL.cloudUser();if(u)CU=JSON.parse(u)}}catch(e){}
+let pushT=0,inflight=null,lastPull=0,syncState='';
+function schedulePush(){if(!CU)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1500)}
+function metaObj(){return{reviews:S.reviews,recur:S.recur,set:S.set,setupDone:!!S.setupDone,autoOK:!!S.autoOK,updated:S.metaUpdated||0}}
+function pushNow(){if(!CU||inflight)return;const ids=[...new Set(S.dirty||[])].filter(id=>S.plans[id]),dels=[...new Set(S.delQ||[])];
+  if(!ids.length&&!dels.length&&!S.metaDirty)return;
+  const plans=ids.map(id=>({id,updated:S.plans[id].updated||0,json:JSON.stringify(S.plans[id])}));
+  inflight={plans:plans.map(p=>[p.id,p.updated]),dels,meta:S.metaDirty?S.metaSig:null};setSync('busy');
+  try{LL.cloudPush(JSON.stringify({plans,del:dels,meta:S.metaDirty?JSON.stringify(metaObj()):null,metaUpdated:S.metaUpdated||0}))}catch(e){inflight=null}}
+function pullNow(){if(!CU)return;lastPull=Date.now();setSync('busy');try{LL.cloudPull()}catch(e){}}
+function syncText(){if(syncState==='busy')return T('syncing');if(syncState==='err')return T('syncErr');return S.lastSync?T('synced')+' '+new Date(S.lastSync).toTimeString().slice(0,5):''}
+function setSync(v){syncState=v;const e=document.getElementById('syncSt');if(e)e.textContent=syncText()}
+function mergeCloud(d){const cp=d.plans||{};S.dirty=S.dirty||[];S.tomb=S.tomb||{};S.delQ=S.delQ||[];
+  for(const id in cp){const c=cp[id];if(!c||!c.id)continue;const l=S.plans[id],t=S.tomb[id];
+    if(t&&t>=(c.updated||0)){if(!S.delQ.includes(id))S.delQ.push(id);continue}
+    if(!l||(c.updated||0)>(l.updated||0)){S.plans[id]=c;S.dirty=S.dirty.filter(x=>x!==id)}else if((l.updated||0)>(c.updated||0)&&!S.dirty.includes(id))S.dirty.push(id)}
+  S.synced=S.synced||{};for(const id of Object.keys(S.plans))if(!cp[id]){if(S.synced[id]&&!S.dirty.includes(id))delete S.plans[id];else if(!S.dirty.includes(id))S.dirty.push(id)}
+  S.synced={};for(const id in cp)if(S.plans[id])S.synced[id]=1;
+  const m=d.meta;if(m){S.reviews=Object.assign({},m.reviews||{},S.reviews||{});
+    if((m.updated||0)>(S.metaUpdated||0)){if(Array.isArray(m.recur))S.recur=m.recur;if(m.set)S.set=m.set;if(m.setupDone)S.setupDone=true;if(m.autoOK)S.autoOK=true;S.metaUpdated=m.updated}
+    S.metaSig=metaSig();S.metaDirty=S.metaSig!==JSON.stringify([m.reviews||{},m.recur||[],m.set||null,!!m.setupDone,!!m.autoOK])}else{S.metaSig=metaSig();S.metaDirty=true}
+  S.lastSync=Date.now();cache(true);ensureDay(today());refresh();pushNow()}
+window.llCloud=(ev,raw)=>{let r={};try{r=JSON.parse(raw)}catch(e){}
+  if(ev==='signin'){if(r.ok){CU=r.user;toast(T('signedIn'));pullNow()}else if(r.err!=='cancel')toast(r.err==='no_google'?T('noGoogle'):T('signFail')+' ('+String(r.err||'').slice(0,40)+')');if(document.getElementById('set'))openSettings()}
+  else if(ev==='pull'){if(r.ok){setSync('');mergeCloud(r.data||{})}else{setSync('err');if(r.err==='signed_out')CU=null}if(document.getElementById('set'))openSettings()}
+  else if(ev==='push'){const f=inflight;inflight=null;
+    if(r.ok&&f){S.synced=S.synced||{};for(const[id,u]of f.plans){S.synced[id]=1;const q=S.plans[id];if(!q||(q.updated||0)===u)S.dirty=(S.dirty||[]).filter(x=>x!==id)}for(const id of f.dels)delete S.synced[id];
+      S.delQ=(S.delQ||[]).filter(x=>!f.dels.includes(x));if(f.meta&&f.meta===S.metaSig)S.metaDirty=false;S.lastSync=Date.now();cache(true);setSync('');
+      if((S.dirty||[]).length||(S.delQ||[]).length||S.metaDirty)schedulePush()}
+    else{setSync('err');if(r.err==='signed_out'){CU=null;if(document.getElementById('set'))openSettings()}}}};
 const repStr=r=>Array.isArray(r)?'w:'+r.join(','):r;
 function syncAlarms(){if(!NAT)return;const a=[],skip=[],td=today();
   for(const p of Object.values(S.plans))if(p.type==='d')for(const it of p.items){
@@ -397,8 +432,8 @@ const LOC=()=>S.lang==='zh'?'zh-CN':'en-US';
 let DB=null,UID=null,synced=false;
 const pPath=id=>'data/users/'+UID+'/'+id;
 const mPath=id=>'data/users/'+UID+'/lists/meta/'+id;
-function put(p){p.updated=Date.now();if(p.type==='d'&&S.recur&&p.key>=today())for(const it of p.items)if(it.rid){const r=S.recur.find(x=>x.id===it.rid);if(r){r.t=it.t;r.al=it.al?{t:it.al.t}:null}}S.plans[p.id]=p;if(DB)DB.doc(pPath(p.id)).set(clone(p)).catch(()=>{});else if(!S.pending.includes(p.id))S.pending.push(p.id);cache()}
-function drop(id){delete S.plans[id];if(DB)DB.doc(pPath(id)).delete().catch(()=>{});cache()}
+function put(p){p.updated=Date.now();if(NAT){S.dirty=S.dirty||[];if(!S.dirty.includes(p.id))S.dirty.push(p.id);if(S.tomb)delete S.tomb[p.id]}if(p.type==='d'&&S.recur&&p.key>=today())for(const it of p.items)if(it.rid){const r=S.recur.find(x=>x.id===it.rid);if(r){r.t=it.t;r.al=it.al?{t:it.al.t}:null}}S.plans[p.id]=p;if(DB)DB.doc(pPath(p.id)).set(clone(p)).catch(()=>{});else if(!S.pending.includes(p.id))S.pending.push(p.id);cache()}
+function drop(id){delete S.plans[id];if(NAT){S.tomb=S.tomb||{};S.tomb[id]=Date.now();S.delQ=S.delQ||[];if(!S.delQ.includes(id))S.delQ.push(id);S.dirty=(S.dirty||[]).filter(x=>x!==id)}if(DB)DB.doc(pPath(id)).delete().catch(()=>{});cache()}
 function putRev(r){S.reviews[r.date]=r;if(DB)DB.doc(mPath('r_'+r.date)).set(r).catch(()=>{});cache()}
 function putLang(){cache();if(DB)DB.doc(mPath('settings')).set({lang:S.lang}).catch(()=>{})}
 
@@ -615,6 +650,8 @@ function vSetup(){let s={};try{s=JSON.parse(LL.status())}catch(e){}
   <div class="center" style="margin-top:22px"><button class="btn" data-act="setupDone">${esc(T('finishSetup'))}</button></div>`}
 function openSettings(){let d=$('#set');if(!d){d=document.createElement('div');d.id='set';d.className='sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.appendChild(d)}
   const st2=S.set;d.innerHTML=`<div class="si"><div class="sh"><b style="flex:1;font-size:24px">${esc(T('settings'))}</b><button class="x" data-act="setClose" aria-label="${esc(T('back'))}">${ic('x')}</button></div>
+  ${NAT&&LL.cloudSignIn?`<div class="grp"><h4>${esc(T('account'))}</h4>${CU?`<div class="setrow"><span class="av">${esc(String(CU.name||CU.email||'?').charAt(0).toUpperCase())}</span><b>${esc(CU.name||CU.email)}<small>${esc(CU.email)}</small><small id="syncSt">${esc(syncText())}</small></b></div><div class="bk"><button class="btn ghost" data-act="syncNow">${esc(T('syncNow'))}</button><button class="btn ghost" data-act="signOut">${esc(T('signOut'))}</button></div>`
+    :`<button class="gbtn" data-act="signIn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>${esc(T('signInG'))}</span></button><p class="mute" style="margin:2px 6px;font-size:13px">${esc(T('signHint'))}</p>`}</div>`:''}
   ${NAT?`<div class="grp"><h4>${esc(T('rem'))}</h4>${['am','pm'].map(k=>`<div class="setrow"><b>${esc(T(k==='am'?'mR':'eR'))}</b><input type="time" data-st="${k}" value="${esc(st2[k].t)}" aria-label="${esc(T(k==='am'?'amR':'pmR'))}"><input type="checkbox" class="sw" data-sw="${k}"${st2[k].on?' checked':''} aria-label="${esc(T(k==='am'?'amR':'pmR'))}"></div>`).join('')}</div>
   <div class="grp"><h4>${esc(T('sound'))}</h4>${['chime','glow','pulse'].map(k=>`<button class="setrow snd${st2.sound===k?' on':''}" data-act="snd" data-s="${k}"><span class="radio"></span><b>${esc(T('snd')[k])}</b>${ic('play')}</button>`).join('')}</div>
 `:''}
@@ -657,11 +694,14 @@ document.addEventListener('click',e=>{
   case'rpSave':{let r=rpE.r;if(Array.isArray(r)&&!r.length)r='none';repApply(r);break}
   case'histN':st.histN=+b.dataset.n;render(true);break;
   case'exp':doExport();break;
+  case'signIn':try{LL.cloudSignIn()}catch(x){}break;
+  case'syncNow':pushNow();pullNow();break;
+  case'signOut':try{LL.cloudSignOut()}catch(x){}CU=null;S.lastSync=0;S.synced={};cache(true);toast(T('signedOut'));openSettings();break;
   case'imp':doImport();break;
   case'impYes':{const o=pendImp;pendImp=null;$('#dlg').remove();if(!o)break;const keepLang=S.lang;S={plans:{},reviews:{},lang:keepLang,pending:[]};
     for(const k of ['plans','reviews','set','recur','setupDone','autoOK'])if(o[k]!==undefined)S[k]=o[k];if(!S.set)S.set={am:{on:true,t:'08:00'},pm:{on:true,t:'21:00'},sound:'chime'};if(!Array.isArray(S.recur))S.recur=[];
     S.pending=Object.keys(S.plans);for(const p of Object.values(S.plans)){if(DB)DB.doc(pPath(p.id)).set(clone(p)).catch(()=>{})}for(const r of Object.values(S.reviews)){if(DB&&r&&r.date)DB.doc(mPath('r_'+r.date)).set(r).catch(()=>{})}
-    cache();toast(T('imported'));go('home');break}
+    S.dirty=Object.keys(S.plans);cache();toast(T('imported'));go('home');break}
   case'setClose':$('#set').remove();break;
   case'snd':S.set.sound=b.dataset.s;cache();openSettings();try{LL.preview(b.dataset.s)}catch(x){}break;
   case'setLang':S.lang=b.dataset.l;putLang();applyLang();openSettings();break;
@@ -676,7 +716,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('article[data-act]')){e.preventDefault();e.target.click()}if(e.key==='Escape'){window.llBack&&llBack()}});
 window.llBack=()=>{if($('#dlg')){$('#dlg').remove();alE=null;return true}if($('#set')){$('#set').remove();return true}if(draft){closeSheet();return true}if(!inApp)return false;if(st.view!=='home'){go(['month','week','day'].includes(st.view)?'plan':'home');return true}return false};
-window.llResume=()=>{if(!inApp)return;if(st.view==='setup')render(true);else refresh()};
+window.llResume=()=>{if(!inApp)return;if(CU){if(Date.now()-lastPull>300000)pullNow();else pushNow()}if(st.view==='setup')render(true);else refresh()};
 document.addEventListener('input',e=>{const t=e.target;if(!draft||!t.closest('#sheet'))return;if(t.id==='ttl')draft.title=t.value;else if(t.matches('.itx[data-i]'))draft.items[+t.dataset.i].t=t.value});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.matches('[data-st]')){if(t.value){S.set[t.dataset.st].t=t.value;cache()}return}
@@ -717,7 +757,7 @@ fx();
 let timer=0;
 function welcome(){$('#langs').classList.add('hidden');$('#wel').classList.remove('hidden');$('#welTxt').textContent=T('welcome');$('#go').textContent=T('cont');
   const pr=$('#prog');pr.classList.remove('run');void pr.offsetWidth;pr.classList.add('run');clearTimeout(timer);timer=setTimeout(enter,3000);$('#go').focus()}
-function enter(){if(inApp)return;clearTimeout(timer);inApp=true;sp.classList.add('out');setTimeout(()=>{sp.remove();fxOn=false},650);$('#app').classList.remove('hidden');applyLang();ensureDay(today());ensureDay(addDays(today(),1));if(NAT){try{LL.bar('app')}catch(e){}if(!S.setupDone)st.view='setup';syncAlarms()}if(pendingGo&&st.view!=='setup')st.view=pendingGo;pendingGo='';render();setupBell();setInterval(checkTimes,30000);setTimeout(checkTimes,1500)}
+function enter(){if(inApp)return;clearTimeout(timer);inApp=true;sp.classList.add('out');setTimeout(()=>{sp.remove();fxOn=false},650);$('#app').classList.remove('hidden');applyLang();ensureDay(today());ensureDay(addDays(today(),1));if(NAT){try{LL.bar('app')}catch(e){}if(!S.setupDone)st.view='setup';syncAlarms()}if(pendingGo&&st.view!=='setup')st.view=pendingGo;pendingGo='';render();if(CU)pullNow();setupBell();setInterval(checkTimes,30000);setTimeout(checkTimes,1500)}
 document.querySelectorAll('.lb').forEach(b=>b.addEventListener('click',()=>{S.lang=b.dataset.lang;putLang();welcome()}));
 $('#go').addEventListener('click',enter);
 {let g='';try{if(NAT&&LL.pendingGo)g=LL.pendingGo()}catch(e){}if(g&&S.lang){pendingGo=g;enter()}else if(S.lang)welcome()}

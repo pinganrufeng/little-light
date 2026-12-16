@@ -4,6 +4,22 @@ import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.os.CancellationSignal;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException;
+import androidx.credentials.exceptions.GetCredentialUnsupportedException;
+import androidx.credentials.exceptions.NoCredentialException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.ByteArrayOutputStream;
@@ -38,6 +54,52 @@ public class MainActivity extends Activity {
     private MediaPlayer preview;
     private final Handler h = new Handler(Looper.getMainLooper());
     private volatile String pendingGo = "";
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+
+    private void emit(String event, JSONObject payload) {
+        String q = JSONObject.quote(payload.toString());
+        h.post(() -> js("window.llCloud&&llCloud('" + event + "'," + q + ")"));
+    }
+
+    private static JSONObject res(boolean ok) {
+        JSONObject j = new JSONObject();
+        try { j.put("ok", ok); } catch (Exception ignored) { }
+        return j;
+    }
+
+    private void signInError(String code) {
+        try { emit("signin", res(false).put("err", code)); } catch (Exception ignored) { }
+    }
+
+    private void googleSignIn() {
+        GetSignInWithGoogleOption opt = new GetSignInWithGoogleOption.Builder(Cloud.WEB_CLIENT_ID).build();
+        GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(opt).build();
+        CredentialManager cm = CredentialManager.create(this);
+        cm.getCredentialAsync(this, req, new CancellationSignal(), h::post,
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse r) {
+                        Credential c = r.getCredential();
+                        if (c instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                            final String tok;
+                            try { tok = GoogleIdTokenCredential.createFrom(c.getData()).getIdToken(); }
+                            catch (Exception e) { signInError("bad_token"); return; }
+                            io.execute(() -> {
+                                try { emit("signin", res(true).put("user", new JSONObject(Cloud.signInWithGoogle(MainActivity.this, tok)))); }
+                                catch (Exception e) { signInError("auth:" + e.getMessage()); }
+                            });
+                        } else signInError("bad_type");
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException e) {
+                        if (e instanceof GetCredentialCancellationException) signInError("cancel");
+                        else if (e instanceof NoCredentialException || e instanceof GetCredentialProviderConfigurationException
+                                || e instanceof GetCredentialUnsupportedException) signInError("no_google");
+                        else signInError("fail:" + e.getType());
+                    }
+                });
+    }
     private String pendingExport;
     private static final int REQ_EXPORT = 21, REQ_IMPORT = 22;
 
@@ -283,6 +345,31 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void test(String title) { Alarms.snooze(MainActivity.this, title, 1); }
+
+        @JavascriptInterface
+        public String cloudUser() { return Cloud.user(MainActivity.this); }
+
+        @JavascriptInterface
+        public void cloudSignIn() { h.post(MainActivity.this::googleSignIn); }
+
+        @JavascriptInterface
+        public void cloudSignOut() { io.execute(() -> Cloud.signOut(MainActivity.this)); }
+
+        @JavascriptInterface
+        public void cloudPull() {
+            io.execute(() -> {
+                try { emit("pull", res(true).put("data", Cloud.pull(MainActivity.this))); }
+                catch (Exception e) { try { emit("pull", res(false).put("err", String.valueOf(e.getMessage()))); } catch (Exception ignored) { } }
+            });
+        }
+
+        @JavascriptInterface
+        public void cloudPush(String json) {
+            io.execute(() -> {
+                try { Cloud.push(MainActivity.this, new JSONObject(json)); emit("push", res(true)); }
+                catch (Exception e) { try { emit("push", res(false).put("err", String.valueOf(e.getMessage()))); } catch (Exception ignored) { } }
+            });
+        }
 
         @JavascriptInterface
         public String pendingGo() { String g = pendingGo; pendingGo = ""; return g; }
