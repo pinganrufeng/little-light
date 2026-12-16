@@ -4,6 +4,14 @@ All versions of 小明 / Little Light, newest first. Each version has a git tag 
 
 所有版本，最新的在最上面。每个版本都有对应的标签和可下载的 APK。
 
+## 1.3 · 2026-12-16
+**Dark and light mode · 深色 / 浅色模式**
+- New ⚙️ Settings → 外观 / Appearance with three choices: 跟随系统 / System (default), 浅色 / Light and 深色 / Dark.
+- Dark mode is deep purple with glowing lights; the phone's status bar and navigation bar change to match.
+- Studio credit: "Made by / 出品 Pinganrufeng Studios" on the welcome screen and at the bottom of Settings.
+- `prep.py` now turns modern CSS colour functions into rules that older Android WebViews understand, so both themes work on older Chinese phones.
+- Installs over 1.2 and keeps all plans and the Google sign-in.
+
 ## 1.2 · 2026-12-16
 **Google sign-in and cloud sync · Google 账号登录与云同步**
 - Optional "Sign in with Google" in ⚙️ Settings → Account. Plans upload to the user's own Firebase (Firestore) space and every change saves automatically a second or two later.

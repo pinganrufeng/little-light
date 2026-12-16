@@ -195,11 +195,24 @@ public class MainActivity extends Activity {
         js("window.llResume&&llResume()");
     }
 
-    private void setBars(boolean app) {
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        js("window.llTheme&&llTheme()");
+    }
+
+    private boolean systemDark() {
+        return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void setBars(String mode) {
+        boolean app = "app".equals(mode), dark = "dark".equals(mode);
         Window w = getWindow();
-        int c = app ? 0xFFF5F1FF : 0xFF22094F;
+        int c = app ? 0xFFF5F1FF : dark ? 0xFF100823 : 0xFF22094F;
         w.setStatusBarColor(c);
-        w.setNavigationBarColor(app ? 0xFFF5F1FF : 0xFF12042E);
+        w.setNavigationBarColor(app ? 0xFFF5F1FF : dark ? 0xFF100823 : 0xFF12042E);
+        if (web != null) web.setBackgroundColor(app ? 0xFFF5F1FF : dark ? 0xFF100823 : 0xFF22094F);
         int f = 0;
         if (app) {
             f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
@@ -400,7 +413,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void bar(String mode) { h.post(() -> setBars("app".equals(mode))); }
+        public void bar(String mode) { h.post(() -> setBars(mode)); }
+
+        @JavascriptInterface
+        public boolean isDark() { return systemDark(); }
+
+        @JavascriptInterface
+        public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+        }
 
         @JavascriptInterface
         public String status() {

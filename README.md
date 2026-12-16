@@ -58,6 +58,7 @@ Not supported: iPhone, and Huawei phones on HarmonyOS NEXT.
 
 | Version | Date | Highlights |
 |---|---|---|
+| [1.3](../../releases/tag/v1.3) | 2026-12-16 | Dark / light mode, Pinganrufeng Studios credit |
 | [1.2](../../releases/tag/v1.2) | 2026-12-16 | Google sign-in and automatic cloud sync |
 | [1.1](../../releases/tag/v1.1) | 2026-12-15 | Backup, repeating tasks, score chart, widget |
 | [1.0](../../releases/tag/v1.0) | 2026-12-15 | First Android app with real alarms |
