@@ -1,8 +1,8 @@
 # Changelog · 更新记录
 
-All versions of 小明 / Little Light, newest first. Each version has a git tag and a downloadable APK on the [Releases](../../releases) page.
+All versions of 小明 / Little Light, newest first. Each version's code is on its own branch (`version/1.0` … `version/1.3`) and its APK is in the [downloads](downloads) folder.
 
-所有版本，最新的在最上面。每个版本都有对应的标签和可下载的 APK。
+所有版本，最新的在最上面。每个版本的代码在对应的分支上，APK 在 downloads 文件夹里。
 
 ## 1.3 · 2026-12-16
 **Dark and light mode · 深色 / 浅色模式**

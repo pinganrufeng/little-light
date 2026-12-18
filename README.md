@@ -7,7 +7,7 @@
 
 by **Pinganrufeng Studios** · 出品
 
-[⬇️ Download the latest APK · 下载最新版](../../releases/latest)
+[⬇️ Download the latest APK (1.3) · 下载最新版](../../raw/main/downloads/xiaoming-1.3.apk)
 
 </div>
 
@@ -41,8 +41,8 @@ Little Light helps you plan your month, week and day, then look back each evenin
 
 ## Install · 安装
 
-1. Open the [Releases](../../releases) page and download the newest `小明-x.x.apk`.
-   打开 [Releases](../../releases) 页面，下载最新的 `小明-x.x.apk`。
+1. Download the newest APK from the [downloads](downloads) folder (or use the button at the top).
+   在 [downloads](downloads) 文件夹下载最新的 APK（或点最上面的下载按钮）。
 2. Open the file on an Android phone (Android 8 or newer). If asked, allow "install from unknown sources".
    在安卓手机上打开（安卓 8 及以上）。如果提示，允许"安装未知来源应用"。
 3. Open 小明 and follow the setup screen so alarms can ring.
@@ -56,12 +56,12 @@ Not supported: iPhone, and Huawei phones on HarmonyOS NEXT.
 
 ## Versions · 版本
 
-| Version | Date | Highlights |
+| Version · 版本 | Date | Highlights |
 |---|---|---|
-| [1.3](../../releases/tag/v1.3) | 2026-12-16 | Dark / light mode, Pinganrufeng Studios credit |
-| [1.2](../../releases/tag/v1.2) | 2026-12-16 | Google sign-in and automatic cloud sync |
-| [1.1](../../releases/tag/v1.1) | 2026-12-15 | Backup, repeating tasks, score chart, widget |
-| [1.0](../../releases/tag/v1.0) | 2026-12-15 | First Android app with real alarms |
+| 1.3 · [APK](../../raw/main/downloads/xiaoming-1.3.apk) · [code](../../tree/version/1.3) | 2026-12-16 | Dark / light mode, Pinganrufeng Studios credit |
+| 1.2 · [APK](../../raw/main/downloads/xiaoming-1.2.apk) · [code](../../tree/version/1.2) | 2026-12-16 | Google sign-in and automatic cloud sync |
+| 1.1 · [APK](../../raw/main/downloads/xiaoming-1.1.apk) · [code](../../tree/version/1.1) | 2026-12-15 | Backup, repeating tasks, score chart, widget |
+| 1.0 · [APK](../../raw/main/downloads/xiaoming-1.0.apk) · [code](../../tree/version/1.0) | 2026-12-15 | First Android app with real alarms |
 
 The full story of each version is in [CHANGELOG.md](CHANGELOG.md).
 每个版本的详细说明见 [CHANGELOG.md](CHANGELOG.md)。
