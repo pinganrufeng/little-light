@@ -9,6 +9,8 @@ by **Pinganrufeng Studios** · 出品
 
 [⬇️ Download the latest APK (1.3) · 下载最新版](../../raw/main/downloads/xiaoming-1.3.apk)
 
+![Home, today and the evening review in English, and the home screen in Chinese](docs/screens.jpg)
+
 </div>
 
 ---
@@ -17,10 +19,10 @@ by **Pinganrufeng Studios** · 出品
 
 **English**
 
-Little Light helps you plan your month, week and day, then look back each evening. It is purple, calm and uses very little text, with small animations that make finishing a task feel good.
+Little Light helps you plan your month, week and day, then look back each evening. It is purple and calm, with very little text, and finishing a task sets off a small burst of light.
 
 - **Plan:** pick a month on a scrolling wheel, a week, or a day on a calendar.
-- **Today:** tap a task to finish it and get a little burst of light.
+- **Today:** see what's left for the day and tap a task when it's done.
 - **Goals:** each monthly goal has a progress ring.
 - **Evening review:** tick what you did, see your score and your streak.
 - **Alarms:** set a bell on any task. The phone rings even when the app is closed, the screen is locked or the phone has restarted.
@@ -56,17 +58,19 @@ Not supported: iPhone, and Huawei phones on HarmonyOS NEXT.
 
 ## Versions · 版本
 
-| Version · 版本 | Date | Highlights |
+| Version · 版本 | Date · 日期 | What's new · 更新 |
 |---|---|---|
-| 1.3 · [APK](../../raw/main/downloads/xiaoming-1.3.apk) · [code](../../tree/version/1.3) | 2026-12-16 | Dark / light mode, Pinganrufeng Studios credit |
-| 1.2 · [APK](../../raw/main/downloads/xiaoming-1.2.apk) · [code](../../tree/version/1.2) | 2026-12-16 | Google sign-in and automatic cloud sync |
-| 1.1 · [APK](../../raw/main/downloads/xiaoming-1.1.apk) · [code](../../tree/version/1.1) | 2026-12-15 | Backup, repeating tasks, score chart, widget |
-| 1.0 · [APK](../../raw/main/downloads/xiaoming-1.0.apk) · [code](../../tree/version/1.0) | 2026-12-15 | First Android app with real alarms |
+| 1.3 · [APK](../../raw/main/downloads/xiaoming-1.3.apk) · [code](../../tree/version/1.3) | 2026-12-16 | Dark and light mode · 深色和浅色模式 |
+| 1.2 · [APK](../../raw/main/downloads/xiaoming-1.2.apk) · [code](../../tree/version/1.2) | 2026-12-16 | Sign in with Google to keep your plans in the cloud · 登录 Google 账号，云端保存计划 |
+| 1.1 · [APK](../../raw/main/downloads/xiaoming-1.1.apk) · [code](../../tree/version/1.1) | 2026-12-15 | Backup, repeating tasks, a score chart and a home-screen widget · 备份、重复任务、分数图表和桌面小部件 |
+| 1.0 · [APK](../../raw/main/downloads/xiaoming-1.0.apk) · [code](../../tree/version/1.0) | 2026-12-15 | The first Android app, with alarms that really ring · 第一个安卓版，闹钟真的会响 |
 
 The full story of each version is in [CHANGELOG.md](CHANGELOG.md).
 每个版本的详细说明见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## How the code is organised · 代码结构
+
+You only need this part if you want to look at the code. 想看代码的话，从这里开始。
 
 | Path | What it does |
 |---|---|
@@ -79,7 +83,7 @@ The full story of each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Private files · 不公开的文件
 
-Three things are deliberately **not** in this repository (see `.gitignore`):
+Some files are deliberately **not** in this repository (see `.gitignore`):
 
 - **The signing key (`xiaoming.jks`) and its password.** Android uses it to check that an update comes from the same developer. Anyone holding it could publish a fake update. It is kept offline by the developer.
 - **`google-services.json`** and the Firebase keys in `Cloud.java` (replaced by `YOUR_…` placeholders). They connect the app to the studio's own Firebase project.
